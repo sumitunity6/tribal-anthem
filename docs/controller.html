@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08070D">
+<title>Tribal Anthem: Flute Motion Controller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<style>
+  main { max-width: 480px; margin: 0 auto; padding: max(1.2rem, env(safe-area-inset-top)) 1.2rem max(1.5rem, env(safe-area-inset-bottom)); min-height: 100dvh; }
+  h1 { font-size: 2.1rem; font-weight: 800; letter-spacing: .04em; line-height: 1; }
+  .sub { color: var(--ember); font-weight: 600; letter-spacing: .12em; font-size: .8rem; margin-top: .4rem; }
+  .chip { display: inline-block; margin-top: .8rem; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 4px; font-size: .85rem; color: var(--dim); }
+  .status { margin: 1rem 0 0; display: grid; gap: .45rem; font-size: .92rem; }
+  .status div { display: flex; align-items: center; gap: .6rem; }
+  .status b { font-weight: 600; min-width: 6.8rem; color: var(--dim); }
+
+  .dial { --e: 0; position: relative; width: min(74vw, 290px); aspect-ratio: 1; margin: 1.6rem auto; border-radius: 50%;
+    border: 1px solid var(--line);
+    box-shadow: 0 0 calc(var(--e) * 70px) rgba(240,138,60,calc(.1 + var(--e) * .5)), inset 0 0 calc(var(--e) * 50px) rgba(240,138,60,calc(var(--e) * .3)); }
+  .dial::before { content: ""; position: absolute; inset: 13%; border-radius: 50%; border: 1px dashed var(--line); }
+  .marker { position: absolute; inset: 0; }
+  .marker::before { content: ""; position: absolute; top: -.5rem; left: calc(50% - .5rem); width: 1rem; height: 1rem; border-radius: 50%; background: var(--ember); box-shadow: 0 0 16px var(--ember); }
+  .readout { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .speed { font-size: 3.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .unit { color: var(--dim); font-size: .85rem; }
+  .band { margin-top: .5rem; font-weight: 600; }
+  .dir { color: var(--ochre); font-size: .9rem; min-height: 1.3em; }
+
+  .axes { display: grid; gap: .7rem; }
+  .axis { display: grid; grid-template-columns: 1.6rem 1fr 4.6rem; align-items: center; gap: .6rem; font-variant-numeric: tabular-nums; }
+  .axis span:first-child { font-weight: 700; color: var(--dim); }
+  .axis output { text-align: right; }
+  .bar { position: relative; height: 6px; background: rgba(239,230,214,.08); border-radius: 3px; }
+  .bar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--ember); border-radius: 3px; }
+
+  .actions { display: grid; grid-template-columns: 2fr 1fr; gap: .6rem; margin-top: 1.6rem; }
+  .msg { min-height: 3.2em; margin-top: .9rem; font-size: .92rem; color: var(--ochre); line-height: 1.4; }
+  .pair { margin-top: 1.2rem; } .pair label { margin-top: 0; }
+  .pairRow { display: flex; gap: .6rem; }
+  #inCode { font-size: 1.5rem; letter-spacing: .35em; text-align: center; text-transform: uppercase; font-weight: 700; }
+  details { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  .check { display: flex; gap: .6rem; align-items: center; color: var(--ink); font-size: .95rem; margin-top: 1rem; }
+  .check input { width: auto; }
+  #save { margin-top: 1rem; width: 100%; }
+</style>
+</head>
+<body>
+<main>
+  <h1>TRIBAL ANTHEM</h1>
+  <p class="sub">FLUTE MOTION CONTROLLER</p>
+  <span class="chip">Device ID: <span id="devId">flute_01</span></span>
+
+  <section class="status" aria-label="Connection status">
+    <div><b>Motion sensor</b><span class="dot" id="dotSensor"></span><span id="txtSensor">Stopped</span></div>
+    <div><b>Screen link</b><span class="dot" id="dotRelay"></span><span id="txtRelay">Enter the code</span></div>
+    <div><b>Visualisation</b><span class="dot" id="dotViz"></span><span id="txtViz">Waiting</span></div>
+  </section>
+
+  <section class="pair">
+    <label for="inCode">Code shown on the screen</label>
+    <div class="pairRow">
+      <input id="inCode" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD">
+      <button class="btn primary" id="connect">Connect</button>
+    </div>
+  </section>
+
+  <div class="dial" id="dial">
+    <div class="marker" id="marker"></div>
+    <div class="readout">
+      <div class="speed" id="speed">0</div>
+      <div class="unit">deg/s</div>
+      <div class="band" id="band">Calm</div>
+      <div class="dir" id="dir"></div>
+    </div>
+  </div>
+
+  <section class="axes" aria-label="Angular velocity per axis">
+    <div class="axis"><span>X</span><div class="bar"><i id="bx"></i></div><output id="vx">0.0</output></div>
+    <div class="axis"><span>Y</span><div class="bar"><i id="by"></i></div><output id="vy">0.0</output></div>
+    <div class="axis"><span>Z</span><div class="bar"><i id="bz"></i></div><output id="vz">0.0</output></div>
+  </section>
+
+  <div class="actions">
+    <button class="btn primary" id="start">Start Motion Sensor</button>
+    <button class="btn" id="stop" disabled>Stop</button>
+  </div>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+  <details>
+    <summary>Device settings</summary>
+    <label for="inId">Device ID (letters, numbers, _ or -)</label>
+    <input id="inId" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="inAxis">Rotation axis for direction</label>
+    <select id="inAxis">
+      <option value="auto">Automatic (strongest axis)</option>
+      <option value="x">X axis</option>
+      <option value="y">Y axis</option>
+      <option value="z">Z axis</option>
+    </select>
+    <label class="check"><input type="checkbox" id="inFlip"> Swap clockwise and anticlockwise</label>
+    <button class="btn" id="save">Save and reconnect</button>
+  </details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="module" src="js/controller.js"></script>
+</body>
+</html>
